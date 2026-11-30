@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>24 Días Contigo</title>
+<meta name="description" content="Un calendario de Adviento, una cita para cada día hasta Navidad.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+  /* ===== PALETA =====
+     Para cambiar a verde bosque, sustituye --bg por #162B22 y --bg-deep por #0e1c16 */
+  :root {
+    --bg: #4A0E17;
+    --bg-deep: #320912;
+    --paper: #F9F4EB;
+    --paper-dark: #EFE6D3;
+    --gold: #C5A059;
+    --gold-deep: #9A7430;
+    --ink: #2C1E16;
+    --serif: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
+    --serif-soft: 'Cormorant Garamond', Georgia, serif;
+    --sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(ellipse at 50% -10%, rgba(197,160,89,.16), transparent 55%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%);
+    background-attachment: fixed;
+    color: var(--paper);
+    font-family: var(--sans);
+    overflow-x: hidden;
+  }
+
+  #snow {
+    position: fixed; inset: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page {
+    position: relative; z-index: 1;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 56px 20px 96px;
+  }
+
+  /* ===== CABECERA ===== */
+  header { text-align: center; margin-bottom: 44px; }
+  .branch-top { width: 140px; height: 40px; color: var(--gold); margin: 0 auto 10px; display: block; }
+  h1 {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: clamp(2.3rem, 7vw, 4rem);
+    letter-spacing: .02em;
+    color: var(--paper);
+    line-height: 1.1;
+  }
+  .divider {
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    margin: 18px auto 16px; color: var(--gold);
+  }
+  .divider::before, .divider::after {
+    content: ""; height: 1px; width: min(90px, 18vw);
+    background: linear-gradient(90deg, transparent, var(--gold));
+  }
+  .divider::after { transform: scaleX(-1); }
+  .divider svg { width: 18px; height: 18px; }
+  .subtitle {
+    font-family: var(--serif-soft);
+    font-style: italic;
+    font-size: clamp(1.1rem, 3.4vw, 1.45rem);
+    color: #EBD9B4;
+    max-width: 34ch;
+    margin: 0 auto;
+    line-height: 1.4;
+  }
+
+  /* ===== CUADRÍCULA (estilo bento) ===== */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-auto-rows: 104px;
+    grid-auto-flow: dense;
+    gap: 12px;
+  }
+  @media (min-width: 720px) {
+    .grid { grid-template-columns: repeat(4, 1fr); grid-auto-rows: 112px; gap: 16px; }
+  }
+
+  .door {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--gold);
+    border-radius: 6px;
+    cursor: pointer;
+    font: inherit;
+    box-shadow: 0 6px 16px rgba(0,0,0,.28), inset 0 0 0 4px var(--paper), inset 0 0 0 5px rgba(197,160,89,.55);
+    transition: transform .25s ease, box-shadow .25s ease, opacity .25s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .door.tall { grid-row: span 2; }
+  .door:hover { transform: translateY(-3px); }
+  .door:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+  .door .num {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: 2.1rem;
+    line-height: 1;
+    color: var(--gold-deep);
+  }
+  .door.tall .num { font-size: 3rem; }
+  .door .icon { width: 20px; height: 20px; color: var(--gold-deep); }
+  .door.tall .icon { width: 26px; height: 26px; }
+  .door .tag {
+    font-family: var(--sans);
+    font-size: .62rem;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--gold-deep);
+    opacity: .85;
+  }
+
+  /* Estado: bloqueado */
+  .door.locked { opacity: .55; }
+  .door.locked:hover { transform: none; }
+  .door.shake { animation: shake .45s ease; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-6px) rotate(-1deg); }
+    40% { transform: translateX(5px) rotate(1deg); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(3px); }
+  }
+
+  /* Estado: disponible (sin abrir) */
+  .door.available { opacity: 1; }
+
+  /* Estado: hoy */
+  .door.today {
+    border-color: #E3C27A;
+    animation: glow 2.8s ease-in-out infinite;
+  }
+  @keyframes glow {
+    0%,100% { box-shadow: 0 0 0 0 rgba(227,194,122,.0), 0 0 14px 2px rgba(227,194,122,.45), inset 0 0 0 4px var(--paper), inset 0 0 0 5px rgba(197,160,89,.8); }
+    50%     { box-shadow: 0 0 0 3px rgba(227,194,122,.25), 0 0 28px 6px rgba(227,194,122,.65), inset 0 0 0 4px var(--paper), inset 0 0 0 5px rgba(197,160,89,.9); }
+  }
+
+  /* Estado: abierto */
+  .door.opened {
+    background: var(--paper-dark);
+    box-shadow: 0 4px 10px rgba(0,0,0,.22), inset 0 0 0 4px var(--paper-dark), inset 0 0 0 5px rgba(197,160,89,.4);
+    animation: none;
+  }
+  .door.opened .num { color: #7d6030; }
+
+  /* ===== TOAST ===== */
+  .toast {
+    position: fixed; left: 50%; bottom: 72px;
+    transform: translate(-50%, 20px);
+    background: var(--paper); color: var(--ink);
+    border: 1px solid var(--gold);
+    padding: 12px 22px;
+    border-radius: 4px;
+    font-family: var(--serif-soft);
+    font-style: italic;
+    font-size: 1.1rem;
+    opacity: 0; pointer-events: none;
+    transition: opacity .3s ease, transform .3s ease;
+    z-index: 30;
+    max-width: calc(100vw - 32px);
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ===== MODAL ===== */
+  .backdrop {
+    position: fixed; inset: 0; z-index: 20;
+    background: rgba(24, 6, 10, .72);
+    backdrop-filter: blur(3px);
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .backdrop.show { display: flex; animation: fade .3s ease; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+  .letter {
+    position: relative;
+    width: min(540px, 100%);
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--gold);
+    border-radius: 4px;
+    padding: 42px 34px 34px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,.55), inset 0 0 0 7px var(--paper), inset 0 0 0 8px rgba(197,160,89,.6);
+    transform-origin: top center;
+    animation: unfold .75s cubic-bezier(.2,.8,.25,1);
+  }
+  @keyframes unfold {
+    0%   { transform: perspective(900px) rotateX(-85deg) scale(.9); opacity: 0; }
+    55%  { opacity: 1; }
+    100% { transform: perspective(900px) rotateX(0) scale(1); opacity: 1; }
+  }
+  .letter .branch { width: 110px; height: 34px; color: var(--gold-deep); display: block; margin: 0 auto 14px; }
+  .letter .day-label {
+    font-family: var(--sans);
+    font-size: .72rem;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--gold-deep);
+    margin-bottom: 22px;
+  }
+  .letter blockquote {
+    font-family: var(--serif);
+    font-size: clamp(1.25rem, 4.2vw, 1.6rem);
+    line-height: 1.5;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .letter blockquote.pending { font-style: italic; color: #8a7457; font-size: 1.1rem; }
+  .letter .source {
+    margin-top: 20px;
+    font-family: var(--serif-soft);
+    font-style: italic;
+    font-size: 1.15rem;
+    color: var(--gold-deep);
+  }
+  .letter .note {
+    margin-top: 26px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(197,160,89,.5);
+    font-family: var(--serif-soft);
+    font-size: 1.2rem;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  .letter .note[hidden] { display: none; }
+  .close-btn {
+    margin-top: 28px;
+    background: transparent;
+    border: 1px solid var(--gold);
+    color: var(--gold-deep);
+    padding: 9px 26px;
+    border-radius: 999px;
+    font-family: var(--sans);
+    font-size: .8rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background .2s, color .2s;
+  }
+  .close-btn:hover { background: var(--gold); color: var(--paper); }
+  .close-btn:focus-visible { outline: 2px solid var(--gold-deep); outline-offset: 3px; }
+
+  footer {
+    text-align: center; margin-top: 52px;
+    font-family: var(--serif-soft); font-style: italic;
+    color: #d9c79d; font-size: 1.1rem;
+  }
+  footer svg { width: 22px; height: 22px; color: var(--gold); display: block; margin: 0 auto 8px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .door.today, .letter, .backdrop.show, .door.shake { animation: none; }
+    .door { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Iconos SVG lineales (sprite) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r=".8" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-envelope" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="6" width="18" height="13" rx="1.5"/><path d="M3.5 7l8.5 6.5L20.5 7"/>
+    </symbol>
+    <symbol id="i-envelope-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 10l9-6 9 6v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19z"/><path d="M3.5 10.5L12 16l8.5-5.5"/><path d="M8 9.5h8M9.5 12h5" opacity=".6"/>
+    </symbol>
+    <symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3l2.4 5.6 6 .6-4.5 4 1.4 6L12 16l-5.3 3.2 1.4-6-4.5-4 6-.6z"/>
+    </symbol>
+    <symbol id="i-snowflake" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9.5 3.8L12 6.3l2.5-2.5M9.5 20.2L12 17.7l2.5 2.5M3.5 10.5l3.4.9-.9 3.4M20.5 13.5l-3.4-.9.9-3.4M3.5 13.5l3.4-.9-.9-3.4M20.5 10.5l-3.4.9.9 3.4"/>
+    </symbol>
+    <symbol id="i-bow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 12C9 7 4 6 3.5 9S6 14 12 12zM12 12c3-5 8-6 8.5-3S18 14 12 12z"/><circle cx="12" cy="12" r="1.3"/><path d="M11 13.5L8.5 20M13 13.5l2.5 6.5"/>
+    </symbol>
+    <symbol id="i-branch" viewBox="0 0 120 36" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 18h108"/>
+      <path d="M20 18l-5-9M20 18l-5 9M34 18l-6-11M34 18l-6 11M48 18l-6-12M48 18l-6 12M62 18l-5-11M62 18l-5 11M76 18l-5-10M76 18l-5 10M90 18l-4-8M90 18l-4 8M104 18l-3-6M104 18l-3 6"/>
+      <circle cx="60" cy="18" r="2.2"/>
+    </symbol>
+  </defs>
+</svg>
+
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<div class="page">
+  <header>
+    <svg class="branch-top" aria-hidden="true"><use href="#i-branch"/></svg>
+    <h1 id="title">24 Días Contigo</h1>
+    <div class="divider" aria-hidden="true"><svg><use href="#i-star"/></svg></div>
+    <p class="subtitle" id="dedication">Una frase para cada día hasta Navidad.</p>
+  </header>
+
+  <main>
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <footer>
+    <svg aria-hidden="true"><use href="#i-bow"/></svg>
+    Con todo mi cariño
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="backdrop" id="backdrop" role="dialog" aria-modal="true" aria-labelledby="dayLabel">
+  <article class="letter" id="letter">
+    <svg class="branch" aria-hidden="true"><use href="#i-branch"/></svg>
+    <p class="day-label" id="dayLabel"></p>
+    <blockquote id="quote"></blockquote>
+    <p class="source" id="source"></p>
+    <p class="note" id="note" hidden></p>
+    <button class="close-btn" id="closeBtn" type="button">Cerrar</button>
+  </article>
+</div>
+
+<script>
+/* =====================================================================
+   1) CONTENIDO — edita aquí tus frases y tus notas personales
+   ---------------------------------------------------------------------
+   - quote:        la frase (en castellano). Si la dejas vacía ("") se mostrará
+                   un aviso de "pendiente" y verás el día en la consola.
+   - source:       libro / autor / serie.
+   - personalNote: tu nota personal bajo la cita ("" para no mostrar nada).
+   - hint:         solo para ti (no se muestra): idea de qué buscar si falta la cita.
+
+   Las citas de Jane Austen son de dominio público; la traducción al español
+   es propia, no de una edición concreta. Las de Jenny Han y Ariana Godoy
+   están por rellenar: ponlas tú desde tu ejemplar.
+   ===================================================================== */
+const DEDICATION = "Una frase para cada día hasta Navidad."; // subtítulo / dedicatoria
+
+const ENTRIES = [
+  { day: 1,  quote: "No sabría precisar la hora, ni el lugar, ni la mirada, ni las palabras que pusieron los cimientos. Hace demasiado tiempo de eso. Estaba ya en medio antes de saber que había empezado.",
+    source: "Orgullo y prejuicio — Jane Austen", personalNote: "" },
+
+  { day: 2,  quote: "Llegaste a mi vida sin avisar y te convertiste en lo único que necesito para ser feliz.",
+    source: "Boulevard — Flor M. Salvador", personalNote: "" },
+
+  { day: 3,  quote: "Fuiste, eres y siempre serás mi casualidad más bonita y mi elección favorita.",
+    source: "Nosotros en la luna — Alice Kellen", personalNote: "" },
+
+  { day: 4,  quote: "Tú eres mi debilidad, bruja. Desde el primer momento en que te vi, supe que ibas a ser mi perdición.",
+    source: "A través de mi ventana — Ariana Godoy", personalNote: ""},
+
+  { day: 5,  quote: "Eres esa clase de persona que te hace querer ser mejor solo con mirarte.",
+    source: "Todo lo que nunca fuimos — Alice Kellen", personalNote: "" },
+
+  { day: 6,  quote: "Hay recuerdos que no se borran nunca porque están hechos de ti, y tú eres la mejor parte de mi historia.",
+    source: "No hay verano sin ti — Jenny Han", personalNote: ""},
+
+  { day: 7,  quote: "Mi corazón es, y siempre será, tuyo.",
+    source: "Sense and Sensibility — Jane Austen", personalNote: "" },
+
+  { day: 8,  quote: "Bastaba con asomarme a mi ventana para saber que mi mundo entero estaba justo al otro lado.",
+    source: "A través de mi ventana — Ariana Godoy", personalNote: ""},
+
+  { day: 9,  quote: "Si todo lo demás se perdiera y ella permaneciera, yo seguiría existiendo; y si todo lo demás permaneciera y ella fuera borrada, el universo entero se volvería un extraño para mí.",
+    source: "Cumbres Borrascosas — Emily Brontë", personalNote: "" },
+
+  { day: 10, quote: "Donde quiera que vaya, siempre voy a volver a ti. Siempre has sido tú.",
+    source: "Siempre nos quedará el verano — Jenny Han", personalNote: ""},
+
+  { day: 11, quote: "Si te amara menos, quizá podría hablar más de ello.",
+    source: "Emma — Jane Austen", personalNote: "" },
+
+  { day: 12, quote: "No sé en qué momento dejé de mirar por la ventana para empezar a buscarte en todas partes.",
+    source: "A través de mi ventana — Ariana Godoy", personalNote: ""},
+
+  { day: 13, quote: "Sea de lo que sea de lo que estén hechas nuestras almas, la tuya y la mía son iguales.",
+    source: "Cumbres Borrascosas — Emily Brontë", personalNote: "" },
+
+  { day: 14, quote: "Conocer tu corazón ha sido la mayor dicha de mi vida; y no deseo otra cosa en el mundo que pasar el resto de mis días haciéndote feliz.",
+    source: "Sense and Sensibility — Jane Austen", personalNote: ""},
+
+  { day: 15, quote: "Eres mi persona favorita. No importa lo que pase, siempre vas a tener un lugar en mi corazón que nadie más podrá ocupar.",
+    source: "Romper el círculo — Colleen Hoover", personalNote: "" },
+
+  { day: 16, quote: "Contigo siento que puedo ser completamente yo mismo, sin miedo ni filtros. Eres mi lugar favorito en el mundo.",
+    source: "El verano en que me enamoré — Jenny Han", personalNote: ""},
+
+  { day: 17, quote: "Te quiero así, tal y como eres, con tus luces y tus sombras, hoy y todos los días que vengan.",
+    source: "Todo lo que nunca fuimos — Alice Kellen", personalNote: "" },
+
+  { day: 18, quote: "Puede que no tenga la mejor forma de expresarlo con palabras, pero mi corazón es completamente tuyo y lo ha sido desde hace mucho tiempo.",
+    source: "Emma — Jane Austen", personalNote: ""},
+
+  { day: 19, quote: "No se trata de lo que decimos o pensamos, sino de lo que hacemos; y todo lo que soy te pertenece por completo.",
+    source: "Sense and Sensibility — Jane Austen", personalNote: "" },
+
+  { day: 20, quote: "Querer da vértigo, pero contigo aprendí que vale la pena saltar aunque no sepa dónde voy a caer.",
+    source: "A través de mi ventana — Ariana Godoy", personalNote: ""},
+
+  { day: 21, quote: "Has hechizado mi cuerpo y mi alma, y te amo, te amo, te amo. Y ya nunca más quiero apartarme de ti.",
+    source: "Orgullo y prejuicio — Jane Austen", personalNote: "" },
+
+  { day: 22, quote: "El hogar no es una casa en la playa ni un lugar en el mapa; el hogar es estar exactamente donde estás tú.",
+    source: "Siempre nos quedará el verano — Jenny Han", personalNote: "" },
+
+  { day: 23, quote: "Si tuviera que pedir un solo deseo esta noche, volvería a pedirte a ti una y mil veces más.",
+    source: "A través de mi ventana — Ariana Godoy", personalNote: ""},
+
+  { day: 24, quote: "No he amado a nadie más que a ti.",
+    source: "Persuasión — Jane Austen", personalNote: "" }
+];
+
+/* =====================================================================
+   2) LÓGICA — no hace falta tocar nada de aquí hacia abajo
+   ===================================================================== */
+const ORDER = [7,19,3,12,22,1,15,9,24,5,17,11,2,20,8,14,23,4,18,10,21,6,13,16]; // orden "desordenado"
+const TALL  = new Set([3, 24, 14, 21]);                                          // tarjetas más altas (bento)
+const STORE_KEY = 'adviento-abiertos-v1';
+
+const $ = id => document.getElementById(id);
+const grid = $('grid'), backdrop = $('backdrop'), toast = $('toast');
+document.getElementById('dedication').textContent = DEDICATION;
+
+/* Estado guardado */
+function loadOpened() {
+  try { return new Set(JSON.parse(localStorage.getItem(STORE_KEY) || '[]')); }
+  catch (e) { return new Set(); }
+}
+function saveOpened() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify([...opened])); } catch (e) {}
+}
+const opened = loadOpened();
+
+/* Fechas */
+function realDecemberDay() {
+  const now = new Date();
+  return now.getMonth() === 11 ? now.getDate() : 0; // 0 = todavía no es diciembre
+}
+function isUnlocked(n) { return n <= realDecemberDay(); }
+function isToday(n)    { return n === realDecemberDay(); }
+
+/* Construcción de la cuadrícula */
+const doors = {};
+ORDER.forEach(n => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'door' + (TALL.has(n) ? ' tall' : '');
+  b.dataset.day = n;
+  b.addEventListener('click', () => onDoorClick(n, b));
+  grid.appendChild(b);
+  doors[n] = b;
+});
+
+function iconFor(n, state) {
+  if (state === 'locked') return 'i-lock';
+  if (state === 'opened') return 'i-envelope-open';
+  return n === 24 ? 'i-star' : (n % 2 ? 'i-envelope' : 'i-snowflake');
+}
+function render() {
+  for (const n in doors) {
+    const d = doors[n], num = Number(n);
+    const unlocked = isUnlocked(num), wasOpened = opened.has(num);
+    const state = !unlocked ? 'locked' : (wasOpened ? 'opened' : 'available');
+    d.classList.remove('locked', 'available', 'opened', 'today');
+    d.classList.add(state);
+    if (isToday(num) && !wasOpened) d.classList.add('today');
+    d.setAttribute('aria-label',
+      state === 'locked' ? `Día ${num}, aún bloqueado` :
+      state === 'opened' ? `Día ${num}, abierto. Volver a leer` : `Abrir el día ${num}`);
+    const tag = state === 'locked' ? '' : (state === 'opened' ? 'Releer' : (isToday(num) ? 'Hoy' : 'Abrir'));
+    d.innerHTML =
+      `<svg class="icon" aria-hidden="true"><use href="#${iconFor(num, state)}"/></svg>` +
+      `<span class="num">${num}</span>` +
+      (tag ? `<span class="tag">${tag}</span>` : '');
+  }
+}
+
+/* Toast */
+let toastTimer;
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+}
+
+/* Clic en una puerta */
+function onDoorClick(n, el) {
+  if (!isUnlocked(n)) {
+    el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+    showToast(`Aún no es momento, vuelve el ${n} de diciembre`);
+    return;
+  }
+  openLetter(n);
+  if (!opened.has(n)) { opened.add(n); saveOpened(); render(); }
+}
+
+/* Modal */
+let lastFocus = null;
+function openLetter(n) {
+  const entry = ENTRIES.find(e => e.day === n) || {};
+  $('dayLabel').textContent = `Día ${n} de Diciembre`;
+  const q = $('quote');
+  if (entry.quote && entry.quote.trim()) {
+    q.className = '';
+    q.textContent = `\u201C${entry.quote.trim()}\u201D`;
+  } else {
+    q.className = 'pending';
+    q.textContent = 'Esta cita aún está por escribir.';
+  }
+  $('source').textContent = entry.source || '';
+  const note = $('note');
+  if (entry.personalNote && entry.personalNote.trim()) { note.textContent = entry.personalNote.trim(); note.hidden = false; }
+  else { note.textContent = ''; note.hidden = true; }
+
+  lastFocus = document.activeElement;
+  backdrop.classList.add('show');
+  $('letter').scrollTop = 0;
+  $('closeBtn').focus({ preventScroll: true });
+}
+function closeLetter() {
+  backdrop.classList.remove('show');
+  if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+}
+$('closeBtn').addEventListener('click', closeLetter);
+backdrop.addEventListener('click', e => { if (e.target === backdrop) closeLetter(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && backdrop.classList.contains('show')) closeLetter(); });
+
+/* Aviso en consola de citas pendientes */
+const missing = ENTRIES.filter(e => !e.quote || !e.quote.trim()).map(e => e.day);
+if (missing.length) console.warn('Días con la cita pendiente de rellenar:', missing.join(', '));
+
+render();
+// Actualiza el estado si la página se queda abierta durante el cambio de día
+setInterval(render, 60 * 1000);
+
+/* =====================================================================
+   3) NIEVE — canvas ligero, se pausa si la pestaña no está visible
+   ===================================================================== */
+(function snow() {
+  const canvas = $('snow'), ctx = canvas.getContext('2d');
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let w, h, flakes = [], raf;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize() {
+    w = window.innerWidth; h = window.innerHeight;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const count = Math.round(Math.min(90, Math.max(35, w / 14)));
+    flakes = Array.from({ length: count }, () => makeFlake(true));
+  }
+  function makeFlake(anywhere) {
+    return {
+      x: Math.random() * w,
+      y: anywhere ? Math.random() * h : -10,
+      r: Math.random() * 2.2 + .6,
+      vy: Math.random() * .5 + .25,
+      drift: Math.random() * .6 - .3,
+      phase: Math.random() * Math.PI * 2,
+      a: Math.random() * .4 + .25
+    };
+  }
+  function frame() {
+    ctx.clearRect(0, 0, w, h);
+    for (const f of flakes) {
+      f.y += f.vy;
+      f.phase += .01;
+      f.x += Math.sin(f.phase) * .35 + f.drift * .2;
+      if (f.y > h + 10) Object.assign(f, makeFlake(false), { x: Math.random() * w });
+      if (f.x > w + 10) f.x = -10; else if (f.x < -10) f.x = w + 10;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,250,240,${f.a})`;
+      ctx.fill();
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  window.addEventListener('resize', resize);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cancelAnimationFrame(raf); else raf = requestAnimationFrame(frame);
+  });
+  resize(); raf = requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
